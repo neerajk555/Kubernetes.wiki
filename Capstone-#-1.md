@@ -64,7 +64,7 @@ We would be following the steps as mentioned below in order so that we would be 
 
 * First, run the following command to clone the React weather application and navigate to the project’s directory: 
   `git clone https://github.com/neerajk555/to-do-things`
-* Next, create an npm project: `cd weather-app-indicator`
+* Next, create an npm project: `cd to-do-things`
 * Install all the pre-requisite Node packages: `npm install`
 * Run the React web application `npm start`
 * You should see your app at `http://localhost:3000/:`
