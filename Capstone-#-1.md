@@ -52,7 +52,7 @@ sudo yum -y install terraform
 
 We would be following the steps as mentioned below in order so that we would be able to replicate the same scenario on your local instance with the complete application deployed on AWS instance:
 
-* Git Clone the Weather Application Repository.
+* Git Clone the React Application Repository.
 * Dockerise the React based web application.
 * Create an image repository on AWS ECR and push the image.
 * Create an AWS ECS cluster.
