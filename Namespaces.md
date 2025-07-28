@@ -27,7 +27,7 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: dev-team
-
+```
 Apply it with: `kubectl apply -f namespace.yaml` 
 
 Or create it directly via command: `kubectl create namespace dev-team`
