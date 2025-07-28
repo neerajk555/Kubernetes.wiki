@@ -1,1 +1,1 @@
-Welcome to the CloudFoundation wiki!
+Welcome to the Kubernetes wiki!
