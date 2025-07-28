@@ -34,7 +34,26 @@ Or create it directly via command: `kubectl create namespace dev-team`
 
 
 ***
+
 ## Pod Example with Namespace
+
 Here is an example of a Pod definition that uses the dev-team namespace:
 
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nginx-pod
+  namespace: dev-team
+spec:
+  containers:
+  - name: nginx
+    image: nginx
+```
+
+Apply it using:`kubectl apply -f nginx-pod.yaml`
+
+To check Pods in a specific namespace: `kubectl get pods -n dev-team`
+
+To switch the default namespace for your kubectl context: `kubectl config set-context --current --namespace=dev-team`
 
