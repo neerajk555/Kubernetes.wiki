@@ -17,17 +17,8 @@ We'll create a pod that runs an nginx container using a YAML manifest.
 Step 1: Write a Pod YAML file
 _Let’s name it nginx-pod.yaml_
 
-`# nginx-pod.yaml
-apiVersion: v1               # Kubernetes API version
-kind: Pod                    # We're creating a Pod
-metadata:
-  name: nginx-pod            # Name of the Pod
-spec:
-  containers:                # List of containers inside this Pod
-    - name: nginx-container  # Name of the container
-      image: nginx           # Docker image to use
-      ports:
-        - containerPort: 80  # Port that this container exposes`
+<img width="622" height="292" alt="image" src="https://github.com/user-attachments/assets/8a72925b-0da4-40f0-b145-31457c69d90d" />
+
 
 ***
 Step 2: Create the Pod using kubectl
