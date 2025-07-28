@@ -1,4 +1,4 @@
- Step 1: Introduction to Pods
+🔹 Step 1: Introduction to Pods
 A Pod is the smallest deployable unit in Kubernetes. It can hold one or more containers.
 
 A Multi-Container Pod contains multiple containers that share the same network and storage.
