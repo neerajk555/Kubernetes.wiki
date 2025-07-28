@@ -14,33 +14,48 @@ Is ephemeral — once it dies, it is not restarted automatically unless managed 
 **Step-by-Step: Creating a Pod**
 We'll create a pod that runs an nginx container using a YAML manifest.
 
-`# nginx-pod.yaml`
-`apiVersion: v1               # Kubernetes API version`
-`kind: Pod                    # We're creating a Pod`
-`metadata:`
-  `name: nginx-pod            # Name of the Pod`
-`spec:`
-  `containers:                # List of containers inside this Pod`
-    `- name: nginx-container  # Name of the container`
-      `image: nginx           # Docker image to use`
-      `ports:`
-        `- containerPort: 80  # Port that this container exposes`
+Step 1: Write a Pod YAML file
+_Let’s name it nginx-pod.yaml_
+
+`# nginx-pod.yaml
+apiVersion: v1               # Kubernetes API version
+kind: Pod                    # We're creating a Pod
+metadata:
+  name: nginx-pod            # Name of the Pod
+spec:
+  containers:                # List of containers inside this Pod
+    - name: nginx-container  # Name of the container
+      image: nginx           # Docker image to use
+      ports:
+        - containerPort: 80  # Port that this container exposes`
 
 ***
-<html>
-<body>
-<!--StartFragment--><html><head></head><body>
-Field | Description
--- | --
-apiVersion | Specifies the API version (v1 for core resources).
-kind | The type of Kubernetes object to create — here, it's Pod.
-metadata.name | The name of the Pod.
-spec.containers | A list of containers (you can have multiple).
-image | The Docker image to run in the container (nginx here).
-containerPort | The port the container exposes (e.g., port 80 for web servers).
+Step 2: Create the Pod using kubectl
+`kubectl apply -f nginx-pod.yaml`
 
-</body></html><!--EndFragment-->
-</body>
-</html>
+***
+Step 3: Verify the Pod
+`kubectl get pods` _This lists all the Pods and shows if your Pod is running._
+`kubectl describe pod nginx-pod` _Gives detailed information including events, container status, and networking._
+`kubectl logs nginx-pod` _Shows the logs from the container inside the Pod._
 
 
+***
+Step 4: Test the Pod
+Since this is a single Pod and not exposed externally, you can run a temporary busybox Pod to test connectivity:
+`kubectl run tmp-shell --rm -i -t --image=busybox -- /bin/sh`
+Then from inside that shell:
+`wget nginx-pod`
+
+***
+Step 5: Clean Up
+To delete the Pod: `kubectl delete pod nginx-pod` 
+
+***
+
+# ** When to Use a Pod Directly?**
+Pods are usually not created directly in production.
+
+Instead, you use Deployments, ReplicaSets, etc., which manage Pods and handle scaling, restarts, and updates.
+
+Direct Pods are great for learning, debugging, or running short-lived jobs.
