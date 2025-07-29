@@ -29,7 +29,7 @@ spec:
     image: nginx
 
 ```
-**Apply it: ** `kubectl apply -f nginx-pod.yaml` 
+Apply it: `kubectl apply -f nginx-pod.yaml` 
 
 
 ***
