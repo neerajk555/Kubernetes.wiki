@@ -20,7 +20,7 @@ apiVersion: v1
 kind: Pod
 metadata:
   name: nginx-pod
-  namespace: dev-team   # 👈 deploy into dev-team namespace
+  namespace: dev-team   #deploy into dev-team namespace
   labels:
     app: nginx
 spec:
