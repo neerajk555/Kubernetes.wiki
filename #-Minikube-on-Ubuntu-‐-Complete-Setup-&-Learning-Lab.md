@@ -92,8 +92,6 @@ grep -E 'vmx|svm' /proc/cpuinfo
 # Update package information
 sudo apt update
 
-# Upgrade existing packages (optional but recommended)
-sudo apt upgrade -y
 
 # Install essential tools we'll need
 sudo apt install -y curl wget apt-transport-https ca-certificates gnupg lsb-release
