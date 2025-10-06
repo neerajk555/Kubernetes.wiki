@@ -156,7 +156,32 @@ nano my-app/templates/deployment.yaml
 **IMPORTANT:** The `volumes` section must be at the same indentation level as `containers`, under `spec.template.spec`.
 
 ```yaml
+    apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "my-app.fullname" . }}
+  labels:
+    {{- include "my-app.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "my-app.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "my-app.selectorLabels" . | nindent 8 }}
     spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       serviceAccountName: {{ include "my-app.serviceAccountName" . }}
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
@@ -180,19 +205,23 @@ nano my-app/templates/deployment.yaml
               port: http
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
-          # ADD THESE LINES:
           volumeMounts:
             - name: html-volume
               mountPath: /usr/share/nginx/html
-          # END OF ADDED LINES
-      # ADD THESE LINES (same level as containers:):
       volumes:
         - name: html-volume
           configMap:
             name: {{ include "my-app.fullname" . }}-html
-      # END OF ADDED LINES
       {{- with .Values.nodeSelector }}
       nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
         {{- toYaml . | nindent 8 }}
       {{- end }}
 ```
