@@ -153,20 +153,23 @@ nano my-app/templates/deployment.yaml
 
 **Find the `containers:` section and add a volume mount (around line 35-40):**
 
+**IMPORTANT:** The `volumes` section must be at the same indentation level as `containers`, under `spec.template.spec`.
+
 ```yaml
-        containers:
+    spec:
+      serviceAccountName: {{ include "my-app.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
         - name: {{ .Chart.Name }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
             - name: http
-              containerPort: {{ .Values.service.targetPort | default .Values.service.port }}
+              containerPort: 80
               protocol: TCP
-          # ADD THESE LINES:
-          volumeMounts:
-            - name: html-volume
-              mountPath: /usr/share/nginx/html
-          # END OF ADDED LINES
           livenessProbe:
             httpGet:
               path: /
@@ -177,13 +180,56 @@ nano my-app/templates/deployment.yaml
               port: http
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
-      # ADD THESE LINES AT THE END, BEFORE THE EXISTING volumes: section (or add if missing):
+          # ADD THESE LINES:
+          volumeMounts:
+            - name: html-volume
+              mountPath: /usr/share/nginx/html
+          # END OF ADDED LINES
+      # ADD THESE LINES (same level as containers:):
       volumes:
         - name: html-volume
           configMap:
             name: {{ include "my-app.fullname" . }}-html
       # END OF ADDED LINES
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
 ```
+
+---
+
+## Step 6.5: Fix Common Volume Mount Issues
+
+**⚠️ COMMON ERROR:** If you get `"Warning: unknown field \"spec.volumes\""` or `"Not found: html-volume"`, it means the volumes section is incorrectly indented.
+
+**The Problem:** The `volumes` section must be at the **same indentation level** as `containers`, not nested inside it.
+
+**WRONG (causes errors):**
+```yaml
+      containers:
+        - name: my-app
+          volumeMounts:
+            - name: html-volume
+              mountPath: /usr/share/nginx/html
+  volumes:  # ❌ Wrong level - too far left
+    - name: html-volume
+```
+
+**CORRECT:**
+```yaml
+      containers:
+        - name: my-app
+          volumeMounts:
+            - name: html-volume
+              mountPath: /usr/share/nginx/html
+      volumes:  # ✅ Correct level - same as containers
+        - name: html-volume
+          configMap:
+            name: {{ include "my-app.fullname" . }}-html
+```
+
+**Quick Fix:** Check your `my-app/templates/deployment.yaml` file and ensure the `volumes:` section starts at column 7 (same as `containers:`).
 
 ---
 
