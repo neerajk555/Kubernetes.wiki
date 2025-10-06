@@ -151,10 +151,6 @@ EOF
 nano my-app/templates/deployment.yaml
 ```
 
-**Find the `containers:` section and add a volume mount (around line 35-40):**
-
-**IMPORTANT:** The `volumes` section must be at the same indentation level as `containers`, under `spec.template.spec`.
-
 ```yaml
     apiVersion: apps/v1
 kind: Deployment
