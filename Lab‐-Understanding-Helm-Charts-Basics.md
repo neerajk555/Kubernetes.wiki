@@ -505,675 +505,149 @@ Happy Helming! ⎈
 
 ---
 
-## Part 4: Validating and Testing the Chart
+## Step 8: Customize and Update
 
-### Step 16: Validate Chart Syntax
+### 8.1: Change Settings
 
-**Lint the chart (checks for errors):**
-```bash
-helm lint webapp-chart
-```
+Let's change from 2 replicas to 4 replicas.
 
-**Expected Output:**
-```
-==> Linting webapp-chart
-[INFO] Chart.yaml: icon is recommended
-
-1 chart(s) linted, 0 chart(s) failed
-```
-
-**Fix any errors before proceeding!**
-
----
-
-### Step 17: Dry Run - See Generated Manifests
-
-**Render templates without installing:**
-```bash
-helm template webapp-chart
-```
-
-**This shows the actual Kubernetes YAML that will be created!**
-
-**Save to a file for inspection:**
-```bash
-helm template webapp-chart > generated-manifests.yaml
-```
-
-**View the generated manifests:**
-```bash
-# Windows
-type generated-manifests.yaml
-
-# Linux/Mac
-cat generated-manifests.yaml
-```
-
-**You'll see:**
-- All `{{ }}` replaced with actual values
-- ConfigMap with your HTML
-- Deployment with 3 replicas
-- Service with NodePort 30200
-
----
-
-### Step 18: Debug Template Rendering
-
-**Debug specific values:**
-```bash
-helm template webapp-chart --debug
-```
-
-**Show values that will be used:**
-```bash
-helm show values webapp-chart
-```
-
-**Expected Output:** (your values.yaml content)
-
----
-
-## Part 5: Installing the Chart
-
-### Step 19: Install Your First Helm Release
-
-**Install the chart:**
-```bash
-helm install webapp-release webapp-chart
-```
-
-**Expected Output:**
-```
-NAME: webapp-release
-LAST DEPLOYED: Mon Dec  9 10:30:00 2025
-NAMESPACE: default
-STATUS: deployed
-REVISION: 1
-NOTES:
-🎉 Congratulations! Your webapp-chart has been deployed!
-...
-(Your NOTES.txt content)
-```
-
-**What just happened?**
-1. Helm rendered all templates with values
-2. Created Kubernetes resources
-3. Named this release `webapp-release`
-4. Displayed NOTES.txt
-
----
-
-### Step 20: Verify the Installation
-
-**List Helm releases:**
-```bash
-helm list
-```
-
-**Expected Output:**
-```
-NAME            NAMESPACE  REVISION  UPDATED                                  STATUS    CHART              APP VERSION
-webapp-release  default    1         2025-12-09 10:30:00.000000000 +0000 UTC  deployed  webapp-chart-1.0.0 1.25.3
-```
-
-**Check Kubernetes resources:**
-```bash
-kubectl get all -l app=webapp-demo
-```
-
-**Expected Output:**
-```
-NAME                                                  READY   STATUS    RESTARTS   AGE
-pod/webapp-release-webapp-chart-deployment-xxxxx-1    1/1     Running   0          1m
-pod/webapp-release-webapp-chart-deployment-xxxxx-2    1/1     Running   0          1m
-pod/webapp-release-webapp-chart-deployment-xxxxx-3    1/1     Running   0          1m
-
-NAME                                           TYPE       CLUSTER-IP      EXTERNAL-IP   PORT(S)        AGE
-service/webapp-release-webapp-chart-service    NodePort   10.100.50.100   <none>        80:30200/TCP   1m
-
-NAME                                                 READY   UP-TO-DATE   AVAILABLE   AGE
-deployment.apps/webapp-release-webapp-chart-deployment   3/3     3            3           1m
-
-NAME                                                        DESIRED   CURRENT   READY   AGE
-replicaset.apps/webapp-release-webapp-chart-deployment-xxx  3         3         3       1m
-```
-
-**Check ConfigMap:**
-```bash
-kubectl get configmap -l app=webapp-demo
-```
-
----
-
-### Step 21: Access Your Application
-
-**Get Node IP:**
-```bash
-kubectl get nodes -o wide
-```
-
-**For Minikube:**
-```bash
-minikube service webapp-release-webapp-chart-service
-```
-
-**Or port-forward:**
-```bash
-kubectl port-forward svc/webapp-release-webapp-chart-service 8080:80
-```
-
-**Open browser:** `http://localhost:8080`
-
-**You should see your custom HTML page with:**
-- "Hello from Helm Chart!"
-- Application: webapp-demo
-- Environment: production
-- Chart: webapp-chart v1.0.0
-- App Version: 1.25.3
-- Replicas: 3
-
-🎉 **Success!** Your Helm chart is working!
-
----
-
-## Part 6: Working with Helm Releases
-
-### Step 22: Override Values During Installation
-
-**Create a custom values file `custom-values.yaml`:**
-
+**Edit `simple-webapp/values.yaml`:**
 ```yaml
-replicaCount: 5
-
-app:
-  name: custom-webapp
-  environment: development
-  customMessage: "Welcome to Custom Configuration!"
-
-service:
-  nodePort: 30300
-```
-
-**Install with custom values:**
-```bash
-helm install custom-release webapp-chart -f custom-values.yaml
-```
-
-**Or override individual values:**
-```bash
-helm install override-release webapp-chart --set replicaCount=2 --set app.environment=staging
-```
-
-**Check the deployment:**
-```bash
-kubectl get deployment -l app=custom-webapp
-```
-
-**Expected:** 5 replicas!
-
----
-
-### Step 23: Upgrade a Release
-
-**Modify `values.yaml` in webapp-chart:**
-Change `replicaCount: 3` to `replicaCount: 4`
-
-**Upgrade the release:**
-```bash
-helm upgrade webapp-release webapp-chart
-```
-
-**Expected Output:**
-```
-Release "webapp-release" has been upgraded. Happy Helming!
-NAME: webapp-release
-LAST DEPLOYED: Mon Dec  9 10:35:00 2025
-NAMESPACE: default
-STATUS: deployed
-REVISION: 2
-...
-```
-
-**Notice: REVISION: 2** - this is the second version!
-
-**Verify the change:**
-```bash
-kubectl get deployment webapp-release-webapp-chart-deployment
-```
-
-**Expected:**
-```
-NAME                                      READY   UP-TO-DATE   AVAILABLE   AGE
-webapp-release-webapp-chart-deployment    4/4     4            4           5m
-```
-
-Now you have 4 replicas!
-
----
-
-### Step 24: View Release History
-
-**Check revision history:**
-```bash
-helm history webapp-release
-```
-
-**Expected Output:**
-```
-REVISION  UPDATED                   STATUS      CHART              APP VERSION  DESCRIPTION
-1         Mon Dec 9 10:30:00 2025   superseded  webapp-chart-1.0.0 1.25.3       Install complete
-2         Mon Dec 9 10:35:00 2025   deployed    webapp-chart-1.0.0 1.25.3       Upgrade complete
+replicaCount: 4  # Changed from 2 to 4
 ```
 
 ---
 
-### Step 25: Rollback a Release
+### 8.2: Upgrade the Release
 
-**Rollback to revision 1:**
 ```bash
-helm rollback webapp-release 1
+helm upgrade my-website simple-webapp
 ```
 
-**Expected Output:**
-```
-Rollback was a success! Happy Helming!
-```
+**What happened?**
+Helm updated your deployment with the new settings!
 
-**Verify:**
+---
+
+### 8.3: Verify the Upgrade
+
 ```bash
-kubectl get deployment webapp-release-webapp-chart-deployment
+kubectl get pods
 ```
 
-**Expected:**
-```
-READY   UP-TO-DATE   AVAILABLE
-3/3     3            3
-```
-
-Back to 3 replicas!
+**You should now see 4 pods instead of 2!**
 
 **Check history:**
 ```bash
-helm history webapp-release
+helm history my-website
 ```
 
-**Expected Output:**
-```
-REVISION  UPDATED                   STATUS      CHART              APP VERSION  DESCRIPTION
-1         Mon Dec 9 10:30:00 2025   superseded  webapp-chart-1.0.0 1.25.3       Install complete
-2         Mon Dec 9 10:35:00 2025   superseded  webapp-chart-1.0.0 1.25.3       Upgrade complete
-3         Mon Dec 9 10:37:00 2025   deployed    webapp-chart-1.0.0 1.25.3       Rollback to 1
-```
-
-**Revision 3 is a rollback to revision 1!**
+You'll see:
+- Revision 1: Install
+- Revision 2: Upgrade
 
 ---
 
-### Step 26: Get Release Details
+## Step 9: Rollback (Undo Changes)
 
-**Get all information about a release:**
+### 9.1: Rollback to Previous Version
+
+Made a mistake? Easy! Just rollback:
+
 ```bash
-helm get all webapp-release
+helm rollback my-website 1
 ```
 
-**Get just the values:**
-```bash
-helm get values webapp-release
-```
-
-**Get just the manifest:**
-```bash
-helm get manifest webapp-release
-```
-
-**Get notes:**
-```bash
-helm get notes webapp-release
-```
+This goes back to revision 1 (when you had 2 replicas).
 
 ---
 
-### Step 27: Package the Chart
+### 9.2: Verify Rollback
 
-**Create a chart archive (.tgz file):**
 ```bash
-helm package webapp-chart
+kubectl get pods
 ```
 
-**Expected Output:**
-```
-Successfully packaged chart and saved it to: webapp-chart-1.0.0.tgz
-```
+**Back to 2 pods!**
 
-**This creates a distributable chart file!**
-
-**You can now share this file or upload to a chart repository.**
+**This is super powerful** - you can undo changes with one command!
 
 ---
 
-### Step 28: Install from Package
+## Step 10: Use Public Helm Charts
 
-**Install using the packaged chart:**
-```bash
-helm install packaged-release webapp-chart-1.0.0.tgz
-```
+You don't always need to create charts. You can use existing ones!
 
-**Works the same as installing from directory!**
+### 10.1: Add a Chart Repository
 
----
-
-## Part 7: Working with Helm Repositories
-
-### Step 29: Add a Public Helm Repository
-
-**Add the Bitnami repository:**
 ```bash
 helm repo add bitnami https://charts.bitnami.com/bitnami
 ```
 
-**Expected Output:**
-```
-"bitnami" has been added to your repositories
-```
-
-**List repositories:**
-```bash
-helm repo list
-```
-
-**Expected Output:**
-```
-NAME    URL
-bitnami https://charts.bitnami.com/bitnami
-```
+This adds the Bitnami repository (like an app store).
 
 ---
 
-### Step 30: Search for Charts
+### 10.2: Search for Charts
 
-**Search in repository:**
 ```bash
 helm search repo nginx
 ```
 
-**Expected Output:**
-```
-NAME                    CHART VERSION  APP VERSION  DESCRIPTION
-bitnami/nginx           15.4.4         1.25.3       NGINX Open Source is a web server...
-bitnami/nginx-ingress   9.9.3          1.9.5        Ingress controller for Kubernetes...
+You'll see ready-made nginx charts!
+
+---
+
+### 10.3: Install a Public Chart
+
+```bash
+helm install my-nginx bitnami/nginx
 ```
 
-**Search all Artifact Hub:**
+**That's it!** nginx is installed with one command!
+
+---
+
+## Step 11: Clean Up
+
+### 11.1: Uninstall Your Releases
+
 ```bash
-helm search hub wordpress
+helm uninstall my-website
+```
+
+This removes everything Helm created for that release.
+
+**Verify it's gone:**
+```bash
+kubectl get all
 ```
 
 ---
 
-### Step 31: Update Repository Information
+### 11.2: Uninstall Other Releases
 
-**Update repository indexes:**
 ```bash
-helm repo update
-```
-
-**Expected Output:**
-```
-Hang tight while we grab the latest from your chart repositories...
-...Successfully got an update from the "bitnami" chart repository
-Update Complete. ⎈Happy Helming!⎈
-```
-
----
-
-### Step 32: Install a Chart from Repository
-
-**Install nginx from Bitnami:**
-```bash
-helm install my-nginx bitnami/nginx --set service.type=NodePort
-```
-
-**List releases:**
-```bash
-helm list
-```
-
-**You'll see both your custom chart and the Bitnami chart!**
-
----
-
-## Part 8: Advanced Helm Features
-
-### Step 33: Using Template Functions
-
-**Common Helm template functions:**
-
-**Edit `webapp-chart/templates/configmap.yaml` and add:**
-
-```yaml
-  # String functions
-  uppercase-name: {{ .Values.app.name | upper | quote }}
-  lowercase-env: {{ .Values.app.environment | lower | quote }}
-  
-  # Default function
-  image-tag: {{ .Values.image.tag | default "latest" | quote }}
-  
-  # String operations
-  trimmed-message: {{ .Values.app.customMessage | trim | quote }}
-  
-  # Date functions
-  install-date: {{ now | date "2006-01-02" | quote }}
-  
-  # Conditional
-  is-production: {{ if eq .Values.app.environment "production" }}"yes"{{ else }}"no"{{ end }}
-```
-
-**Common functions:**
-- `upper` / `lower` - Case conversion
-- `default` - Provide default value
-- `trim` - Remove whitespace
-- `quote` - Add quotes
-- `now` - Current timestamp
-- `date` - Format date
-
----
-
-### Step 34: Using Named Templates (_helpers.tpl)
-
-**View `webapp-chart/templates/_helpers.tpl`:**
-
-**Add custom helper:**
-
-```yaml
-{{/*
-Create a fully qualified app name.
-*/}}
-{{- define "webapp-chart.fullname" -}}
-{{- if .Values.fullnameOverride }}
-{{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" }}
-{{- else }}
-{{- $name := default .Chart.Name .Values.nameOverride }}
-{{- if contains $name .Release.Name }}
-{{- .Release.Name | trunc 63 | trimSuffix "-" }}
-{{- else }}
-{{- printf "%s-%s" .Release.Name $name | trunc 63 | trimSuffix "-" }}
-{{- end }}
-{{- end }}
-{{- end }}
-
-{{/*
-Common labels
-*/}}
-{{- define "webapp-chart.labels" -}}
-helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version }}
-app.kubernetes.io/name: {{ include "webapp-chart.fullname" . }}
-app.kubernetes.io/instance: {{ .Release.Name }}
-app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
-app.kubernetes.io/managed-by: {{ .Release.Service }}
-{{- end }}
-
-{{/*
-Selector labels
-*/}}
-{{- define "webapp-chart.selectorLabels" -}}
-app.kubernetes.io/name: {{ include "webapp-chart.fullname" . }}
-app.kubernetes.io/instance: {{ .Release.Name }}
-{{- end }}
-```
-
-**Using helpers in templates:**
-```yaml
-labels:
-  {{- include "webapp-chart.labels" . | nindent 4 }}
-```
-
----
-
-### Step 35: Conditional Template Blocks
-
-**Create `webapp-chart/templates/secret.yaml`:**
-
-```yaml
-{{- if .Values.database.enabled }}
-apiVersion: v1
-kind: Secret
-metadata:
-  name: {{ include "webapp-chart.fullname" . }}-db-secret
-  labels:
-    {{- include "webapp-chart.labels" . | nindent 4 }}
-type: Opaque
-data:
-  username: {{ .Values.database.username | b64enc | quote }}
-  password: {{ .Values.database.password | b64enc | quote }}
-{{- end }}
-```
-
-**Add to values.yaml:**
-```yaml
-database:
-  enabled: false
-  username: admin
-  password: secretpassword
-```
-
-**The secret is only created if `database.enabled: true`!**
-
----
-
-### Step 36: Using range for Loops
-
-**Add to values.yaml:**
-```yaml
-environments:
-  - name: development
-    replicas: 1
-  - name: staging
-    replicas: 2
-  - name: production
-    replicas: 3
-```
-
-**Example template with loop:**
-```yaml
-{{- range .Values.environments }}
----
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: {{ .name }}-config
-data:
-  environment: {{ .name }}
-  replicas: {{ .replicas | quote }}
-{{- end }}
-```
-
-**This creates 3 ConfigMaps, one for each environment!**
-
----
-
-## Part 9: Testing and Debugging
-
-### Step 37: Dry Run Installation
-
-**Test without actually installing:**
-```bash
-helm install test-release webapp-chart --dry-run --debug
-```
-
-**This shows:**
-- All rendered templates
-- Values being used
-- Any errors in templates
-- **Nothing is created in the cluster!**
-
----
-
-### Step 38: Template Debugging
-
-**Render specific template:**
-```bash
-helm template webapp-chart -s templates/deployment.yaml
-```
-
-**Test with custom values:**
-```bash
-helm template webapp-chart -f custom-values.yaml
-```
-
-**Set values on command line:**
-```bash
-helm template webapp-chart --set replicaCount=10
-```
-
----
-
-### Step 39: Validate Chart
-
-**Full validation:**
-```bash
-helm lint webapp-chart --strict
-```
-
-**Check for best practices:**
-```bash
-helm lint webapp-chart --with-subcharts
-```
-
----
-
-## Part 10: Cleanup and Best Practices
-
-### Step 40: Uninstall Releases
-
-**Uninstall a release:**
-```bash
-helm uninstall webapp-release
-```
-
-**Expected Output:**
-```
-release "webapp-release" uninstalled
-```
-
-**Verify resources are deleted:**
-```bash
-kubectl get all -l app=webapp-demo
-```
-
-**Uninstall all test releases:**
-```bash
-helm uninstall custom-release
-helm uninstall override-release
-helm uninstall packaged-release
 helm uninstall my-nginx
 ```
 
-**List to confirm:**
-```bash
-helm list
-```
+---
 
-Should be empty!
+## Essential Helm Commands (Quick Reference)
+
+| What You Want | Command |
+|---------------|---------|
+| Create new chart | `helm create my-chart` |
+| Check chart for errors | `helm lint my-chart` |
+| See what will be created | `helm install my-app my-chart --dry-run` |
+| Install chart | `helm install my-app my-chart` |
+| List installed apps | `helm list` |
+| Upgrade app | `helm upgrade my-app my-chart` |
+| Rollback | `helm rollback my-app` |
+| Uninstall | `helm uninstall my-app` |
+| View history | `helm history my-app` |
+| Add repo | `helm repo add name url` |
+| Search charts | `helm search repo keyword` |
 
 ---
 
@@ -1415,29 +889,207 @@ After mastering Helm basics, explore:
 
 ---
 
-## Summary
+## Understanding How Helm Works (Simple Explanation)
 
-Congratulations! 🎉 You've successfully:
+### The Template System
 
-- ✅ Installed and configured Helm
-- ✅ Created a complete Helm chart from scratch
-- ✅ Understood chart structure (Chart.yaml, values.yaml, templates)
-- ✅ Learned template syntax and functions
-- ✅ Deployed applications using Helm
-- ✅ Managed releases (install, upgrade, rollback)
-- ✅ Worked with Helm repositories
-- ✅ Used custom values and overrides
-- ✅ Debugged and validated charts
-- ✅ Packaged and distributed charts
+Helm uses **placeholders** in YAML files:
 
-**Key Takeaways:**
-- **Helm = Package Manager for Kubernetes**
-- **Charts = Reusable application packages**
-- **Templates = DRY principle for Kubernetes manifests**
-- **Values = Configuration separation from code**
-- **Releases = Deployed instances of charts**
-- **Repositories = Share and discover charts**
+**Before (regular Kubernetes):**
+```yaml
+replicas: 3
+```
 
-You now have the foundation to create, manage, and deploy production-ready applications using Helm! 🚀
+**With Helm (template):**
+```yaml
+replicas: {{ .Values.replicaCount }}
+```
 
-**Remember:** Helm makes Kubernetes deployments repeatable, versionable, and shareable. It's an essential tool for any Kubernetes workflow!
+**What this means:**
+- Write `{{ .Values.replicaCount }}` in template
+- Set `replicaCount: 3` in values.yaml
+- Helm replaces the placeholder with `3`
+
+**Why is this useful?**
+- Change one value file
+- All templates update automatically
+- No copy-pasting across multiple files!
+
+---
+
+### Common Template Syntax
+
+```yaml
+# Get a value from values.yaml
+{{ .Values.something }}
+
+# Get chart info
+{{ .Chart.Name }}
+{{ .Chart.Version }}
+
+# Get release info  
+{{ .Release.Name }}
+{{ .Release.Namespace }}
+
+# Conditional (if statement)
+{{- if .Values.enabled }}
+  # This only appears if enabled is true
+{{- end }}
+```
+
+---
+
+## Customizing Charts with --set
+
+You can change values without editing files!
+
+**Example:**
+```bash
+helm install my-app simple-webapp --set replicaCount=5
+```
+
+This overrides the value in values.yaml.
+
+**Multiple values:**
+```bash
+helm install my-app simple-webapp \
+  --set replicaCount=5 \
+  --set service.nodePort=30500
+```
+
+**Great for:**
+- Quick testing
+- CI/CD pipelines
+- Different environments
+
+---
+
+## Helm Best Practices (Keep It Simple!)
+
+### 1. Always Use Specific Versions
+❌ Bad:
+```yaml
+image:
+  tag: latest
+```
+
+✅ Good:
+```yaml
+image:
+  tag: "1.25"
+```
+
+### 2. Add Comments to values.yaml
+✅ Good:
+```yaml
+# Number of nginx pods (1-10 recommended)
+replicaCount: 2
+```
+
+### 3. Test Before Installing
+```bash
+# Always do this first!
+helm install my-app simple-webapp --dry-run
+```
+
+### 4. Use Descriptive Release Names
+```bash
+# Clear and meaningful
+helm install prod-website simple-webapp
+helm install dev-api simple-webapp
+```
+
+---
+
+## Common Issues and Quick Fixes
+
+### Problem: "Chart not found"
+**Fix:** Make sure you're in the right directory
+```bash
+# You should be in the parent folder, not inside the chart
+cd my-helm-lab
+helm install my-app simple-webapp
+```
+
+### Problem: Values not updating
+**Fix:** Upgrade the release after changing values.yaml
+```bash
+helm upgrade my-website simple-webapp
+```
+
+### Problem: Can't access the website
+**Fix:** Check service type and port
+```bash
+kubectl get svc
+# Look for NodePort number
+```
+
+### Problem: Release already exists
+**Fix:** Uninstall first, or use upgrade
+```bash
+helm uninstall my-website
+# Then install again
+```
+
+---
+
+## What You've Learned
+
+✅ Helm is a package manager for Kubernetes
+✅ Charts contain templates + values
+✅ Install apps with one command
+✅ Update/rollback easily
+✅ Share charts with others
+✅ Use public charts from repositories
+
+---
+
+## Next Steps (After Mastering the Basics)
+
+Once you're comfortable with these basics, you can explore:
+
+1. **Creating Custom Templates** - Add more Kubernetes resources
+2. **Chart Dependencies** - Include databases, caches
+3. **Helm Hooks** - Run jobs before/after install
+4. **Custom Repositories** - Share charts with your team
+5. **CI/CD Integration** - Automate deployments
+
+---
+
+## Helpful Resources
+
+- [Official Helm Docs](https://helm.sh/docs/) - When you're ready for more
+- [Artifact Hub](https://artifacthub.io/) - Find public charts
+- [Helm GitHub](https://github.com/helm/helm) - Source code and examples
+
+---
+
+## Summary - The Big Picture
+
+**Without Helm:**
+- Write 5+ YAML files manually
+- Copy/paste to create variations
+- Hard to track versions
+- Difficult to rollback
+
+**With Helm:**
+- One command to install
+- Change values.yaml to customize
+- Track every version
+- Rollback with one command
+
+**Think of Helm as:**
+- 📦 Package manager (like apt, npm)
+- 🔧 Configuration manager
+- 📝 Template engine
+- ⏮️ Version control
+
+**You've now:**
+- Created your first chart
+- Installed and upgraded releases
+- Rolled back changes
+- Used public charts
+
+**Congratulations! You understand Helm basics!** 🎉
+
+Keep practicing with simple apps, and you'll be a Helm expert in no time!
