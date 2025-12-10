@@ -359,6 +359,22 @@ spec:
         - name: http
           containerPort: {{ .Values.app.port }}
           protocol: TCP
+        readinessProbe:
+          httpGet:
+            path: /
+            port: {{ .Values.app.port }}
+          initialDelaySeconds: 60
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet:
+            path: /
+            port: {{ .Values.app.port }}
+          initialDelaySeconds: 90
+          periodSeconds: 15
+          timeoutSeconds: 5
+          failureThreshold: 3
         resources:
           {{- toYaml .Values.resources | nindent 10 }}
 ```
@@ -492,21 +508,56 @@ Since the pods need to install Node.js, monitor the startup:
 kubectl get pods -w
 
 # Check logs of a specific pod (replace POD_NAME with actual pod name)
-kubectl logs POD_NAME
+kubectl logs POD_NAME -f
 
 # You should see:
 # - apt-get installing packages
 # - Node.js installation
-# - Server starting message
+# - Server starting message: "Server running at http://0.0.0.0:3000/"
 ```
 
-**Wait until all 3 pods are Running and Ready (1/1)**
+**⚠️ IMPORTANT: This takes 2-3 minutes! Wait until all 3 pods show READY 1/1**
+
+The pods need to:
+1. Download and install Ubuntu packages (~30 seconds)
+2. Install Node.js from NodeSource (~60 seconds)
+3. Start the Node.js server (~5 seconds)
+4. Pass the readiness probe (~60 seconds after server starts)
+
+```bash
+# Keep checking until you see 1/1 in the READY column
+kubectl get pods
+
+# Expected output when ready:
+# NAME                                    READY   STATUS    RESTARTS   AGE
+# nodejs-webapp-ubuntu-xxxxxxxxxx-xxxxx   1/1     Running   0          3m
+# nodejs-webapp-ubuntu-xxxxxxxxxx-xxxxx   1/1     Running   0          3m
+# nodejs-webapp-ubuntu-xxxxxxxxxx-xxxxx   1/1     Running   0          3m
+
+# If you still see 0/1 after 3 minutes, check logs:
+kubectl logs POD_NAME
+# Look for "Server running at http://0.0.0.0:3000/"
+```
 
 ---
 
 ## Step 12: Test the Application
 
-Access your application:
+**⚠️ CRITICAL: Before attempting port-forward, ensure ALL pods show 1/1 READY status!**
+
+```bash
+# Run this command first - ALL pods MUST show 1/1 in READY column
+kubectl get pods
+
+# If any pod shows 0/1, the container isn't ready yet. DO NOT port-forward!
+# Wait and check logs:
+kubectl logs POD_NAME -f
+
+# Wait for "Server running at http://0.0.0.0:3000/" in the logs
+# Then wait another 60 seconds for the readiness probe to succeed
+```
+
+Once all pods show **1/1 READY**, access your application:
 
 ```bash
 # Port-forward to access the service locally
@@ -524,25 +575,44 @@ kubectl port-forward service/nodejs-webapp-service 8080:80 &
 
 **Troubleshooting if localhost:8080 doesn't work:**
 
-1. **Check if pods are ready:**
+1. **🔴 Connection Refused Error - Pod Not Ready (MOST COMMON!):**
    ```bash
-   # In a new terminal
-   kubectl get pods
-   # All pods should show 1/1 READY and Running status
-   ```
-
-2. **Check pod logs for errors:**
-   ```bash
-   kubectl logs -l app.kubernetes.io/name=nodejs-webapp-chart
-   # Should show "Server running at http://0.0.0.0:3000/"
-   ```
-
-3. **Port-forward directly to a pod (alternative method):**
-   ```bash
-   # Get pod name
+   # THIS IS YOUR ERROR! The container isn't ready yet.
+   # Check if pods show 1/1 in the READY column
    kubectl get pods
    
-   # Port-forward to specific pod (replace POD_NAME with actual pod name)
+   # If you see 0/1, the server hasn't started or passed health checks
+   # Example of NOT ready:
+   # nodejs-webapp-ubuntu-xxxxxxxxxx-xxxxx   0/1     Running   0          1m
+   
+   # Check the logs to see startup progress:
+   kubectl logs POD_NAME -f
+   
+   # Wait for ALL of these messages:
+   # 1. "Get:1 http://deb.nodesource.com/node_18.x..." (Node.js installing)
+   # 2. "Server running at http://0.0.0.0:3000/" (Server started)
+   # 3. Then wait 60 more seconds for readiness probe
+   
+   # DO NOT attempt port-forward until you see 1/1 READY!
+   ```
+
+2. **Check if pods are ready:**
+   ```bash
+   kubectl get pods
+   # All pods MUST show 1/1 READY and Running status
+   # If showing 0/1, WAIT LONGER - installation takes 2-3 minutes!
+   
+   # Check readiness by describing the pod:
+   kubectl describe pod POD_NAME
+   # Look for "Ready: True" in the Conditions section
+   ```
+
+3. **Port-forward directly to a pod (if service forwarding fails):**
+   ```bash
+   # First, make absolutely sure the pod is READY (1/1)
+   kubectl get pods
+   
+   # Get a specific pod name, then forward directly to it
    kubectl port-forward POD_NAME 8080:3000
    
    # Then visit http://localhost:8080
@@ -567,7 +637,12 @@ kubectl port-forward service/nodejs-webapp-service 8080:80 &
 5. **Verify service endpoints:**
    ```bash
    kubectl get endpoints nodejs-webapp-service
-   # Should show IP addresses of the pods
+   # Should show IP addresses of the pods (only if pods are READY!)
+   # If endpoints list is empty or shows <none>, pods aren't ready yet
+   
+   # Example good output:
+   # NAME                      ENDPOINTS                                      AGE
+   # nodejs-webapp-service     10.1.0.5:3000,10.1.0.6:3000,10.1.0.7:3000     5m
    ```
 
 **What you'll see when it works:**
