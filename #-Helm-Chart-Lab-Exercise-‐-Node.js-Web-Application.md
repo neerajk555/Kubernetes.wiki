@@ -206,7 +206,7 @@ spec:
         imagePullPolicy: {{ .Values.image.pullPolicy }}
         command: ["/bin/bash"]
         args:
-          - -c
+          - "-c"
           - |
             # Update package list
             apt-get update
@@ -215,6 +215,9 @@ spec:
             apt-get install -y curl
             curl -fsSL https://deb.nodesource.com/setup_{{ .Values.app.nodeVersion }} | bash -
             apt-get install -y nodejs
+            
+            # Create app directory
+            mkdir -p /app
             
             # Create a simple Node.js application
             cat > /app/server.js << 'EOFJS'
@@ -291,8 +294,7 @@ spec:
             });
             EOFJS
             
-            # Create app directory and run the server
-            mkdir -p /app
+            # Run the server
             cd /app
             node server.js
         ports:
