@@ -1,11 +1,14 @@
+# Helm Chart Lab Exercise - Node.js Web Application
+
 ## Overview
 In this lab, you'll learn the basics of Helm charts by creating a simple Node.js web application running on Ubuntu. You'll deploy it with 3 replicas to understand how Helm manages Kubernetes applications.
 
 ## Prerequisites
-- Kubernetes cluster (Minikube, Docker Desktop, or any K8s cluster)
+- Kubernetes cluster (Minikube, Docker Desktop, K3s, or any K8s cluster)
 - Helm 3 installed
 - kubectl configured
 - Basic understanding of Kubernetes concepts
+- Terminal/command line access (works on Linux, Mac, or Windows)
 
 ## What You'll Learn
 - How to create a Helm chart from scratch
@@ -51,11 +54,14 @@ cd nodejs-webapp-chart
 
 **Explore the structure:**
 ```bash
-# View the chart structure (Windows)
+# View the chart structure (Linux/Mac)
+tree
+
+# Or on Windows
 tree /F
 
-# Or list files
-dir
+# Or simply list files
+ls -la
 ```
 
 You should see:
@@ -211,7 +217,7 @@ spec:
             apt-get install -y nodejs
             
             # Create a simple Node.js application
-            cat > /app/server.js << 'EOF'
+            cat > /app/server.js << 'EOFJS'
             const http = require('http');
             const os = require('os');
             
@@ -283,7 +289,7 @@ spec:
               console.log(`Pod: ${hostname}`);
               console.log(`Node.js version: ${process.version}`);
             });
-            EOF
+            EOFJS
             
             # Create app directory and run the server
             mkdir -p /app
@@ -341,11 +347,15 @@ Remove files we don't need for this basic lab:
 
 ```bash
 # Remove ingress template (we're using ClusterIP, not exposing externally)
-del templates\ingress.yaml
+# On Linux/Mac:
+rm templates/ingress.yaml templates/hpa.yaml templates/serviceaccount.yaml templates/httproute.yaml templates/NOTES.txt
 
-# Remove other test files
-del templates\hpa.yaml
-del templates\serviceaccount.yaml
+# On Windows:
+# del templates\ingress.yaml
+# del templates\hpa.yaml
+# del templates\serviceaccount.yaml
+# del templates\httproute.yaml
+# del templates\NOTES.txt
 ```
 
 ---
@@ -584,6 +594,10 @@ cd ..
 helm package nodejs-webapp-chart
 
 # You'll get: nodejs-webapp-chart-1.0.0.tgz
+
+# View the package
+ls -lh nodejs-webapp-chart-1.0.0.tgz  # Linux/Mac
+# dir nodejs-webapp-chart-1.0.0.tgz   # Windows
 ```
 
 **This creates a distributable archive that can be:**
