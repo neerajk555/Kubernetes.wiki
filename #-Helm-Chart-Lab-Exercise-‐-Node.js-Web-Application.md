@@ -219,78 +219,138 @@ spec:
             # Create app directory
             mkdir -p /app
             
+            # Create index.html file
+            cat > /app/index.html << 'EOFHTML'
+            <!DOCTYPE html>
+            <html>
+            <head>
+              <title>Node.js on Ubuntu - Helm Chart</title>
+              <meta charset="UTF-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1.0">
+              <style>
+                body {
+                  font-family: Arial, sans-serif;
+                  max-width: 800px;
+                  margin: 50px auto;
+                  padding: 20px;
+                  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                  color: white;
+                }
+                .container {
+                  background: rgba(255, 255, 255, 0.1);
+                  padding: 30px;
+                  border-radius: 10px;
+                  backdrop-filter: blur(10px);
+                }
+                h1 { color: #fff; text-align: center; }
+                .info { 
+                  background: rgba(255, 255, 255, 0.2);
+                  padding: 15px;
+                  margin: 10px 0;
+                  border-radius: 5px;
+                }
+                .label { font-weight: bold; color: #ffd700; }
+                .pod-info { font-family: monospace; color: #00ff00; }
+              </style>
+            </head>
+            <body>
+              <div class="container">
+                <h1> Node.js Web App on Ubuntu</h1>
+                <h2 style="text-align: center;">Deployed with Helm Chart</h2>
+                <div class="info">
+                  <p><span class="label">Pod Hostname:</span> <span class="pod-info" id="hostname">Loading...</span></p>
+                  <p><span class="label">Node.js Version:</span> <span id="nodeversion">Loading...</span></p>
+                  <p><span class="label">Platform:</span> <span id="platform">Loading...</span></p>
+                  <p><span class="label">Architecture:</span> <span id="arch">Loading...</span></p>
+                  <p><span class="label">Uptime:</span> <span id="uptime">Loading...</span></p>
+                  <p><span class="label">Current Time:</span> <span id="timestamp">Loading...</span></p>
+                  <p><span class="label">Request Count:</span> <span id="reqcount">Loading...</span></p>
+                </div>
+                <p style="text-align: center; margin-top: 20px;">
+                  <em>Refresh the page to see load balancing across {{ .Values.replicaCount }} replicas!</em>
+                </p>
+                <div style="text-align: center; margin-top: 20px;">
+                  <button onclick="location.reload()" style="padding: 10px 20px; font-size: 16px; cursor: pointer; background: #667eea; color: white; border: none; border-radius: 5px;">
+                    🔄 Refresh
+                  </button>
+                </div>
+              </div>
+              <script>
+                fetch('/api/info')
+                  .then(res => res.json())
+                  .then(data => {
+                    document.getElementById('hostname').textContent = data.hostname;
+                    document.getElementById('nodeversion').textContent = data.nodeVersion;
+                    document.getElementById('platform').textContent = data.platform;
+                    document.getElementById('arch').textContent = data.arch;
+                    document.getElementById('uptime').textContent = data.uptime + ' seconds';
+                    document.getElementById('timestamp').textContent = data.timestamp;
+                    document.getElementById('reqcount').textContent = data.requestCount;
+                  })
+                  .catch(err => console.error('Error fetching data:', err));
+              </script>
+            </body>
+            </html>
+            EOFHTML
+            
             # Create a simple Node.js application
             cat > /app/server.js << 'EOFJS'
             const http = require('http');
+            const fs = require('fs');
             const os = require('os');
+            const path = require('path');
             
             const PORT = {{ .Values.app.port }};
             const hostname = os.hostname();
+            let requestCount = 0;
             
             const server = http.createServer((req, res) => {
-              res.statusCode = 200;
-              res.setHeader('Content-Type', 'text/html');
+              requestCount++;
               
-              const response = `
-                <!DOCTYPE html>
-                <html>
-                <head>
-                  <title>Node.js on Ubuntu - Helm Chart</title>
-                  <style>
-                    body {
-                      font-family: Arial, sans-serif;
-                      max-width: 800px;
-                      margin: 50px auto;
-                      padding: 20px;
-                      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                      color: white;
-                    }
-                    .container {
-                      background: rgba(255, 255, 255, 0.1);
-                      padding: 30px;
-                      border-radius: 10px;
-                      backdrop-filter: blur(10px);
-                    }
-                    h1 { color: #fff; text-align: center; }
-                    .info { 
-                      background: rgba(255, 255, 255, 0.2);
-                      padding: 15px;
-                      margin: 10px 0;
-                      border-radius: 5px;
-                    }
-                    .label { font-weight: bold; color: #ffd700; }
-                  </style>
-                </head>
-                <body>
-                  <div class="container">
-                    <h1>🚀 Node.js Web App on Ubuntu</h1>
-                    <h2 style="text-align: center;">Deployed with Helm Chart</h2>
-                    <div class="info">
-                      <p><span class="label">Pod Hostname:</span> ${hostname}</p>
-                      <p><span class="label">Node.js Version:</span> ${process.version}</p>
-                      <p><span class="label">Platform:</span> ${os.platform()}</p>
-                      <p><span class="label">Architecture:</span> ${os.arch()}</p>
-                      <p><span class="label">Uptime:</span> ${process.uptime().toFixed(2)} seconds</p>
-                      <p><span class="label">Request URL:</span> ${req.url}</p>
-                      <p><span class="label">Request Method:</span> ${req.method}</p>
-                      <p><span class="label">Timestamp:</span> ${new Date().toISOString()}</p>
-                    </div>
-                    <p style="text-align: center; margin-top: 20px;">
-                      <em>Refresh the page to see load balancing across {{ .Values.replicaCount }} replicas!</em>
-                    </p>
-                  </div>
-                </body>
-                </html>
-              `;
+              // Serve index.html for root path
+              if (req.url === '/' || req.url === '/index.html') {
+                fs.readFile(path.join(__dirname, 'index.html'), (err, data) => {
+                  if (err) {
+                    res.statusCode = 500;
+                    res.setHeader('Content-Type', 'text/plain');
+                    res.end('Error loading index.html');
+                    return;
+                  }
+                  res.statusCode = 200;
+                  res.setHeader('Content-Type', 'text/html');
+                  res.end(data);
+                });
+              }
+              // API endpoint for dynamic data
+              else if (req.url === '/api/info') {
+                res.statusCode = 200;
+                res.setHeader('Content-Type', 'application/json');
+                const info = {
+                  hostname: hostname,
+                  nodeVersion: process.version,
+                  platform: os.platform(),
+                  arch: os.arch(),
+                  uptime: process.uptime().toFixed(2),
+                  timestamp: new Date().toISOString(),
+                  requestCount: requestCount
+                };
+                res.end(JSON.stringify(info));
+              }
+              // 404 for other paths
+              else {
+                res.statusCode = 404;
+                res.setHeader('Content-Type', 'text/plain');
+                res.end('Not Found');
+              }
               
-              res.end(response);
-              console.log(`[${new Date().toISOString()}] Request from ${req.socket.remoteAddress} - ${req.method} ${req.url}`);
+              console.log(`[${new Date().toISOString()}] ${req.method} ${req.url} - Pod: ${hostname} - Count: ${requestCount}`);
             });
             
             server.listen(PORT, '0.0.0.0', () => {
               console.log(`Server running at http://0.0.0.0:${PORT}/`);
               console.log(`Pod: ${hostname}`);
               console.log(`Node.js version: ${process.version}`);
+              console.log(`Serving index.html from /app/index.html`);
             });
             EOFJS
             
@@ -462,12 +522,57 @@ Access your application:
 # Port-forward to access the service locally
 kubectl port-forward service/nodejs-webapp-service 8080:80
 
-# Open browser to: http://localhost:8080
-# Or use curl
-curl http://localhost:8080
+# Keep this terminal open! The command blocks and maintains the connection.
+# Open a NEW terminal or browser to access the application
 ```
 
-**What you'll see:**
+**Important Notes:**
+- The `kubectl port-forward` command must stay running - don't close that terminal
+- Open your browser to: http://localhost:8080
+- Or in a new terminal, use: `curl http://localhost:8080`
+
+**Troubleshooting if localhost:8080 doesn't work:**
+
+1. **Check if pods are ready:**
+   ```bash
+   # In a new terminal
+   kubectl get pods
+   # All pods should show 1/1 READY and Running status
+   ```
+
+2. **Check pod logs for errors:**
+   ```bash
+   kubectl logs -l app.kubernetes.io/name=nodejs-webapp-chart
+   # Should show "Server running at http://0.0.0.0:3000/"
+   ```
+
+3. **Port-forward directly to a pod (alternative method):**
+   ```bash
+   # Get pod name
+   kubectl get pods
+   
+   # Port-forward to specific pod
+   kubectl port-forward POD_NAME 8080:3000
+   
+   # Then visit http://localhost:8080
+   ```
+
+4. **Check if port 8080 is already in use:**
+   ```bash
+   # Linux/Mac
+   lsof -i :8080
+   # Or try a different port
+   kubectl port-forward service/nodejs-webapp-service 9090:80
+   # Then visit http://localhost:9090
+   ```
+
+5. **Verify service endpoints:**
+   ```bash
+   kubectl get endpoints nodejs-webapp-service
+   # Should show IP addresses of the pods
+   ```
+
+**What you'll see when it works:**
 - A colorful web page with pod information
 - Pod hostname (unique for each replica)
 - Node.js version
