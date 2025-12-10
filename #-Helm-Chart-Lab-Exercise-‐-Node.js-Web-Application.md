@@ -8,7 +8,8 @@ In this lab, you'll learn the basics of Helm charts by creating a simple Node.js
 - Helm 3 installed
 - kubectl configured
 - Basic understanding of Kubernetes concepts
-- Terminal/command line access (works on Linux, Mac, or Windows)
+- Ubuntu OS with terminal access
+- Note: Some commands may require `sudo` depending on your setup
 
 ## What You'll Learn
 - How to create a Helm chart from scratch
@@ -54,11 +55,8 @@ cd nodejs-webapp-chart
 
 **Explore the structure:**
 ```bash
-# View the chart structure (Linux/Mac)
+# View the chart structure
 tree
-
-# Or on Windows
-tree /F
 
 # Or simply list files
 ls -la
@@ -213,7 +211,7 @@ spec:
             
             # Install Node.js
             apt-get install -y curl
-            curl -fsSL https://deb.nodesource.com/setup_{{ .Values.app.nodeVersion }} | bash -
+            curl -fsSL https://deb.nodesource.com/setup_18.x | bash -
             apt-get install -y nodejs
             
             # Create app directory
@@ -409,15 +407,7 @@ Remove files we don't need for this basic lab:
 
 ```bash
 # Remove ingress template (we're using ClusterIP, not exposing externally)
-# On Linux/Mac:
 rm templates/ingress.yaml templates/hpa.yaml templates/serviceaccount.yaml templates/httproute.yaml templates/NOTES.txt
-
-# On Windows:
-# del templates\ingress.yaml
-# del templates\hpa.yaml
-# del templates\serviceaccount.yaml
-# del templates\httproute.yaml
-# del templates\NOTES.txt
 ```
 
 ---
@@ -520,16 +510,17 @@ Access your application:
 
 ```bash
 # Port-forward to access the service locally
-kubectl port-forward service/nodejs-webapp-service 8080:80
+kubectl port-forward service/nodejs-webapp-service 8080:80 &
 
-# Keep this terminal open! The command blocks and maintains the connection.
-# Open a NEW terminal or browser to access the application
+# Or run without background mode (blocks terminal):
+# kubectl port-forward service/nodejs-webapp-service 8080:80
 ```
 
 **Important Notes:**
-- The `kubectl port-forward` command must stay running - don't close that terminal
+- If you use `&`, the port-forward runs in background and you can continue using the terminal
+- Without `&`, the command blocks - keep that terminal open
 - Open your browser to: http://localhost:8080
-- Or in a new terminal, use: `curl http://localhost:8080`
+- Or use: `curl http://localhost:8080`
 
 **Troubleshooting if localhost:8080 doesn't work:**
 
@@ -551,17 +542,24 @@ kubectl port-forward service/nodejs-webapp-service 8080:80
    # Get pod name
    kubectl get pods
    
-   # Port-forward to specific pod
+   # Port-forward to specific pod (replace POD_NAME with actual pod name)
    kubectl port-forward POD_NAME 8080:3000
    
    # Then visit http://localhost:8080
+   
+   # To stop port-forward running in background, find the process:
+   ps aux | grep port-forward
+   # Then kill it: kill <PID>
    ```
 
 4. **Check if port 8080 is already in use:**
    ```bash
-   # Linux/Mac
-   lsof -i :8080
-   # Or try a different port
+   # Check which process is using port 8080
+   sudo lsof -i :8080
+   # Or use netstat
+   sudo netstat -tulpn | grep 8080
+   
+   # Try a different port if 8080 is busy
    kubectl port-forward service/nodejs-webapp-service 9090:80
    # Then visit http://localhost:9090
    ```
@@ -703,8 +701,7 @@ helm package nodejs-webapp-chart
 # You'll get: nodejs-webapp-chart-1.0.0.tgz
 
 # View the package
-ls -lh nodejs-webapp-chart-1.0.0.tgz  # Linux/Mac
-# dir nodejs-webapp-chart-1.0.0.tgz   # Windows
+ls -lh nodejs-webapp-chart-1.0.0.tgz
 ```
 
 **This creates a distributable archive that can be:**
