@@ -87,7 +87,7 @@ data:
         </style>
     </head>
     <body>
-        <h1>👋 Hello, Kubernetes World!</h1>
+        <h1> Hello, Kubernetes World!</h1>
         <div class="card">
             <p>This greeting comes from a <strong>ConfigMap</strong>.</p>
             <p>A secret access code is also stored in this pod — check the container filesystem to find it!</p>
